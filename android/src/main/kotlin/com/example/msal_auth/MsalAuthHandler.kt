@@ -69,7 +69,8 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                 val scopes: List<String> = call.argument<List<String>>("scopes")!!.toList()
                 val identifier: String? = call.argument("identifier")
                 val authority: String? = call.argument("authority")
-                Thread { acquireTokenSilent(scopes, identifier, authority, result) }.start()
+                val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
+                Thread { acquireTokenSilent(scopes, identifier, authority, forceRefresh, result) }.start()
             }
 
             "currentAccount" -> getCurrentAccount(result)
@@ -176,12 +177,14 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param scopes the list of scopes.
      * @param identifier Account identifier.
      * @param authority authority URL to override cached account's authority.
+     * @param forceRefresh whether to bypass the cached access token.
      * @param result the result of the method call.
      */
     private fun acquireTokenSilent(
         scopes: List<String>,
         identifier: String? = null,
         authority: String?,
+        forceRefresh: Boolean,
         result: MethodChannel.Result
     ) {
         if (!msal.isPcaInitialized()) {
@@ -197,6 +200,7 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                     builder.withScopes(scopes.toList())
                         .forAccount(currentAccount)
                         .fromAuthority(authority ?: currentAccount.authority)
+                        .forceRefresh(forceRefresh)
                         .withCallback(msal.silentAuthenticationCallback(result))
                     val acquireTokenParameters = builder.build()
                     msal.iPublicClientApplication.acquireTokenSilentAsync(acquireTokenParameters)
@@ -210,6 +214,7 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                 builder.withScopes(scopes.toList())
                     .forAccount(account)
                     .fromAuthority(authority ?: account.authority)
+                    .forceRefresh(forceRefresh)
                     .withCallback(msal.silentAuthenticationCallback(result))
                 val acquireTokenParameters = builder.build()
                 msal.iPublicClientApplication.acquireTokenSilentAsync(acquireTokenParameters)
