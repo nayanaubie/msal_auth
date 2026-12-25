@@ -368,7 +368,17 @@ log('Auth result: ${authResult.toJson()}');
 
 ### Acquire Token by Silent Call 🔇
 
-Typically, this method should be called when the `accessToken` expires. It uses the refresh token from the cached account, performs authentication in the background, and returns the authentication result, similar to the `acquireToken()` method.
+By default, `acquireTokenSilent()` returns a valid cached access token when available. If the token has expired, MSAL tries to refresh it silently.
+
+If an API rejects an access token before it expires, pass `forceRefresh: true` to bypass the access token cache for that request. This option defaults to `false` and works in both single and multiple account modes on Android, iOS and macOS.
+
+```Dart
+final result = await publicClientApplication.acquireTokenSilent(
+  scopes: scopes,
+  identifier: account.id, // Required in multiple account mode.
+  forceRefresh: true,
+);
+```
 
 The app can store the `expiresOn` value of the `AuthenticationResult` in the preferences and check the following condition before using the `accessToken`:
 

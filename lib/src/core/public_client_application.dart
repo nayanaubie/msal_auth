@@ -59,11 +59,11 @@ class PublicClientApplication {
     }
   }
 
-  /// Perform acquire token silent call. If there is a valid access token in
-  /// the cache, the sdk will return the access token; If no valid access token
-  /// exists, the sdk will try to find a refresh token and use the refresh token
-  /// to get a new access token. If refresh token does not exist or it fails
-  /// the refresh, exception will be sent.
+  /// Acquires an access token without prompting the user.
+  ///
+  /// By default, MSAL returns a valid cached access token when available.
+  /// Set [forceRefresh] to true to skip the access token cache and request
+  /// a new token from the identity provider.
   Future<AuthenticationResult> acquireTokenSilent({
     /// Access levels your application is requesting from the
     /// Microsoft identity platform on behalf of a user.
@@ -77,6 +77,9 @@ class PublicClientApplication {
     /// Required for B2C scenarios where you want to refresh tokens using
     /// a different policy than the one used for initial authentication.
     String? authority,
+
+    /// Bypass the access token cache for this request only.
+    bool forceRefresh = false,
   }) async {
     assert(scopes.isNotEmpty, 'Scopes can not be empty');
     if (this is MultipleAccountPca) {
@@ -89,6 +92,7 @@ class PublicClientApplication {
       'scopes': scopes,
       'identifier': identifier,
       'authority': authority,
+      'forceRefresh': forceRefresh,
     };
     try {
       final result =
